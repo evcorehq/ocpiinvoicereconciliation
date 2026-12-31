@@ -11,7 +11,6 @@ pull request process.
 the Invoice Reconciliation module of OCPI: the method, the URL, the headers and
 the body, and the rules between them. Each OCPI version has its own package,
 such as `ocpi230`. The packages do not import each other. The reasons are in
-
 [ADR 0013](https://github.com/evcorehq/ocpi/blob/main/docs/adr/0013-two-repositories-per-module.md)
 of the engine.
 

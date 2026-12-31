@@ -18,8 +18,9 @@ import (
 )
 
 const (
+	rootPath     = "/"
 	endpointPath = "/ocpi/2.3.0/invoicereconciliation"
-	// hardPath has an identifier with a "/", a "?" and a "%".
+	// hardPath has an identifier with a rootPath, a "?" and a "%".
 	hardPath = "/BE/BEC/A%2Fb%3Fc%25"
 	record   = `{"country_code":"NL","party_id":"TNM","id":"12",` +
 		`"invoice_id":"2024-03","cdrs":["1","2"],` +
@@ -139,7 +140,7 @@ func TestHTTPRequest_RefusesAWrongMessage(t *testing.T) {
 	t.Parallel()
 
 	received := httptest.NewRequestWithContext(
-		t.Context(), http.MethodPost, "/", strings.NewReader(record),
+		t.Context(), http.MethodPost, rootPath, strings.NewReader(record),
 	)
 
 	got, err := ocpi230.ReadReceiverRequest(received)
@@ -148,7 +149,7 @@ func TestHTTPRequest_RefusesAWrongMessage(t *testing.T) {
 	}
 
 	received = httptest.NewRequestWithContext(
-		t.Context(), http.MethodGet, "/", nil,
+		t.Context(), http.MethodGet, rootPath, nil,
 	)
 	received.URL.RawQuery = "date_from=%zz"
 
@@ -156,5 +157,23 @@ func TestHTTPRequest_RefusesAWrongMessage(t *testing.T) {
 	if !reflect.DeepEqual(found, ocpi230.GetList{}) ||
 		!errors.Is(err, types.ErrInvalidValue) {
 		t.Errorf("got %v, %v, want a wrong query", found, err)
+	}
+}
+
+// The Sender Interface has no request with a body.
+func TestReadSenderRequest_ReadsNoBody(t *testing.T) {
+	t.Parallel()
+
+	const text = "{}"
+
+	body := strings.NewReader(text)
+	received := httptest.NewRequestWithContext(
+		t.Context(), http.MethodPost, rootPath, body,
+	)
+
+	_, err := ocpi230.ReadSenderRequest(received)
+	if !errors.Is(err, ocpi230http.ErrMethodNotAllowed) ||
+		body.Len() != len(text) {
+		t.Errorf("got %v, with %d bytes left", err, body.Len())
 	}
 }
